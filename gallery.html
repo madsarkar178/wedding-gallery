@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <title>Private Gallery — Aurelia</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="ambient-bg text-zinc-100 min-h-dvh">
+
+  <!-- LOADING SKELETON -->
+  <div id="gallery-loading" class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+    <div class="skeleton h-64 sm:h-80 rounded-3xl"></div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+      <div class="skeleton aspect-[3/4] rounded-2xl"></div>
+      <div class="skeleton aspect-square rounded-2xl"></div>
+      <div class="skeleton aspect-[4/5] rounded-2xl"></div>
+      <div class="skeleton aspect-[3/4] rounded-2xl"></div>
+    </div>
+  </div>
+
+  <!-- STATUS VIEW (not found / disabled / expired / rate limited) -->
+  <div id="gallery-status" class="hidden min-h-dvh flex items-center justify-center px-5">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-8 text-center fade-in">
+      <div id="status-icon" class="text-4xl mb-4">&#128274;</div>
+      <h1 id="status-title" class="font-serif-luxury text-2xl text-[#f3deb3] mb-2">Gallery Unavailable</h1>
+      <p id="status-message" class="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-6"></p>
+      <a href="/" class="btn-ghost inline-block px-5 py-2.5 rounded-full text-xs">Return Home</a>
+    </div>
+  </div>
+
+  <!-- PASSWORD GATE -->
+  <div id="password-gate" class="hidden min-h-dvh flex items-center justify-center px-5">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-7 sm:p-8 text-center fade-in">
+      <div class="text-xs uppercase tracking-[0.28em] text-[#d4af6a] mb-2">Private Gallery</div>
+      <h1 id="gate-folder-name" class="font-serif-luxury text-2xl sm:text-3xl mb-2"></h1>
+      <p class="text-xs text-zinc-400 mb-6">Enter the event password to view photos</p>
+      <form id="gate-form" class="space-y-3 text-left">
+        <input id="gate-password" type="password" required autocomplete="off" placeholder="Enter password…" class="luxury-input w-full rounded-xl px-4 py-3 text-sm" />
+        <p id="gate-error" class="hidden text-xs text-red-400"></p>
+        <button id="gate-submit-btn" type="submit" class="btn-gold w-full rounded-xl py-3 text-sm">Unlock Gallery</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN GALLERY -->
+  <div id="gallery-main" class="hidden pb-28 fade-in">
+    <!-- Cover Hero -->
+    <section class="relative w-full h-[46dvh] min-h-[300px] max-h-[460px] overflow-hidden flex items-end">
+      <img id="hero-bg" src="" alt="" class="absolute inset-0 w-full h-full object-cover scale-105 opacity-45" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-[#0b0b0d]/55 to-[#0b0b0d]/35"></div>
+      <div class="relative z-10 max-w-6xl w-full mx-auto px-5 pb-8 sm:pb-10">
+        <div id="hero-brand" class="text-[11px] uppercase tracking-[0.34em] text-[#d4af6a] mb-2">Aurelia</div>
+        <h1 id="hero-folder-name" class="font-serif-luxury text-3xl sm:text-5xl font-medium leading-tight"></h1>
+        <p id="hero-photo-count" class="text-xs sm:text-sm text-zinc-300 mt-2"></p>
+      </div>
+    </section>
+
+    <!-- Sticky Action Toolbar -->
+    <div class="sticky top-0 z-30 glass-card border-x-0 border-t-0">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-find-me" class="btn-gold px-4 py-2 rounded-full text-xs sm:text-sm flex items-center gap-1.5">
+            <span>&#10024;</span> Find My Photos
+          </button>
+          <button id="btn-toggle-select" class="btn-ghost px-3.5 py-2 rounded-full text-xs sm:text-sm">
+            Select
+          </button>
+        </div>
+        <button id="btn-download-all" class="btn-ghost px-3.5 py-2 rounded-full text-xs sm:text-sm">
+          Download All
+        </button>
+      </div>
+
+      <!-- Active Face Match Filter Bar -->
+      <div id="face-filter-bar" class="hidden border-t border-white/10 bg-[#121216]/90">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center justify-between sm:justify-start gap-3">
+            <span id="face-match-count" class="text-xs sm:text-sm font-medium text-[#f3deb3]"></span>
+            <button id="btn-clear-face-filter" class="text-xs text-zinc-400 hover:text-white underline">Show all photos</button>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-zinc-300">
+            <span class="whitespace-nowrap">Match strictness:</span>
+            <input id="face-threshold-slider" type="range" min="0.38" max="0.68" step="0.02" value="0.52" class="gold-slider w-32 sm:w-40" />
+            <span id="face-threshold-value" class="font-mono text-[#d4af6a] w-9 text-right">0.52</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tip banner -->
+    <div class="max-w-6xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between text-[11px] text-zinc-500">
+      <span>Long-press any photo to multi-select &middot; Tap to view original</span>
+    </div>
+
+    <!-- Masonry Photo Grid -->
+    <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-2">
+      <div id="masonry-grid" class="masonry-grid"></div>
+      <div id="gallery-empty" class="hidden glass-card rounded-3xl p-10 text-center my-8">
+        <div class="text-3xl mb-3">&#128247;</div>
+        <h3 class="font-serif-luxury text-xl text-[#f3deb3]">No photos to display</h3>
+        <p class="text-xs text-zinc-400 mt-1">Try loosening the match strictness slider or showing all photos.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- STICKY SELECTION BAR -->
+  <div id="selection-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-xl glass-card rounded-2xl px-4 py-3 shadow-2xl border-[#d4af6a]/40">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5">
+        <span id="selection-count" class="text-xs sm:text-sm font-semibold text-[#f3deb3]">0 selected</span>
+        <button id="btn-select-all" class="text-xs text-zinc-300 hover:text-white underline">Select all</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-cancel-select" class="btn-ghost px-3 py-1.5 rounded-xl text-xs">Cancel</button>
+        <button id="btn-download-selected" class="btn-gold px-4 py-1.5 rounded-xl text-xs">Download Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN ORIGINAL LIGHTBOX -->
+  <div id="lightbox" class="hidden fixed inset-0 z-[80] bg-black/95 flex flex-col">
+    <!-- Top Bar -->
+    <div class="h-14 px-4 flex items-center justify-between gap-3 bg-gradient-to-b from-black/80 to-transparent z-10">
+      <div class="min-w-0">
+        <div id="lb-counter" class="text-xs text-[#d4af6a] font-medium"></div>
+        <div id="lb-filename" class="text-[11px] text-zinc-400 truncate max-w-[50vw]"></div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="lb-zoom-reset" class="hidden btn-ghost px-2.5 py-1.5 rounded-lg text-xs">Reset Zoom</button>
+        <button id="lb-download-btn" class="btn-gold px-3.5 py-1.5 rounded-full text-xs">Download Original</button>
+        <button id="lb-close-btn" class="btn-ghost w-9 h-9 rounded-full flex items-center justify-center text-lg" aria-label="Close">&times;</button>
+      </div>
+    </div>
+
+    <!-- Image Stage -->
+    <div id="lb-stage" class="relative flex-1 flex items-center justify-center overflow-hidden">
+      <div id="lb-loader" class="hidden absolute w-9 h-9 rounded-full border-2 border-[#d4af6a]/30 border-t-[#d4af6a] animate-spin"></div>
+      <img id="lb-img" src="" alt="" draggable="false" class="select-none" />
+      <button id="lb-prev-btn" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 glass-pill w-11 h-11 rounded-full items-center justify-center text-xl hover:border-[#d4af6a]/50" aria-label="Previous">&#8249;</button>
+      <button id="lb-next-btn" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 glass-pill w-11 h-11 rounded-full items-center justify-center text-xl hover:border-[#d4af6a]/50" aria-label="Next">&#8250;</button>
+    </div>
+
+    <div class="h-9 flex items-center justify-center text-[11px] text-zinc-500">
+      Swipe to navigate &middot; Pinch or double-tap to zoom
+    </div>
+  </div>
+
+  <!-- FIND MY PHOTOS (SELFIE FACE SCAN) MODAL -->
+  <div id="face-modal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 fade-in space-y-5 text-center">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-luxury text-xl text-[#f3deb3]">Find My Photos</h3>
+        <button id="face-modal-close" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Take a quick selfie or pick one from your gallery. Everything runs 100% on your phone — your selfie is never uploaded or stored.
+      </p>
+
+      <input id="face-camera-input" type="file" accept="image/*" capture="user" class="hidden" />
+      <input id="face-upload-input" type="file" accept="image/*" class="hidden" />
+
+      <div id="face-preview-wrap" class="hidden flex flex-col items-center">
+        <img id="face-preview-img" src="" alt="Selfie preview" class="w-32 h-32 rounded-full object-cover border-2 border-[#d4af6a]" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <label for="face-camera-input" class="btn-gold py-2.5 px-3 rounded-xl text-xs cursor-pointer text-center">
+          Take Selfie
+        </label>
+        <label for="face-upload-input" class="btn-ghost py-2.5 px-3 rounded-xl text-xs cursor-pointer text-center">
+          Choose Photo
+        </label>
+      </div>
+
+      <div id="face-scan-status" class="text-xs text-[#f3deb3] min-h-[18px]"></div>
+      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div id="face-scan-progress" class="h-full bg-[#d4af6a] transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <button id="face-scan-btn" disabled class="btn-gold w-full rounded-xl py-3 text-sm">
+        Scan Gallery
+      </button>
+    </div>
+  </div>
+
+  <!-- BATCH DOWNLOAD / ZIP MODAL -->
+  <div id="zip-modal" class="hidden fixed inset-0 z-[75] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 fade-in space-y-4">
+      <h3 id="zip-modal-title" class="font-serif-luxury text-xl text-[#f3deb3]">Download Photos</h3>
+      <p id="zip-modal-desc" class="text-xs text-zinc-300 leading-relaxed"></p>
+
+      <div id="zip-warning-box" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200 leading-relaxed">
+        Large original-quality ZIPs can use a lot of phone RAM. For 150 MB+ selections on mobile, “Download One by One” is safer and faster.
+      </div>
+
+      <div id="zip-progress-wrap" class="hidden space-y-2">
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="zip-progress-bar" class="h-full bg-[#d4af6a] transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <div id="zip-progress-text" class="text-xs text-zinc-400 text-center"></div>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="zip-start-btn" class="btn-gold w-full rounded-xl py-2.5 text-xs sm:text-sm">Download as ZIP</button>
+        <button id="zip-onebyone-btn" class="btn-ghost w-full rounded-xl py-2.5 text-xs sm:text-sm">Download One by One</button>
+        <button id="zip-cancel-btn" class="text-xs text-zinc-400 hover:text-white py-1.5">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/gallery.js"></script>
+</body>
+</html>

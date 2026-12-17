@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <title>Admin Studio — Aurelia</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="ambient-bg text-zinc-100 min-h-dvh">
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="min-h-dvh flex items-center justify-center px-5 py-10">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-7 sm:p-8 fade-in">
+      <div class="flex flex-col items-center text-center mb-7">
+        <img src="/icon.svg" alt="Logo" class="w-12 h-12 rounded-2xl border border-[#d4af6a]/30 mb-3" />
+        <h1 class="font-serif-luxury text-2xl text-gold-gradient">Admin Studio</h1>
+        <p class="text-xs text-zinc-400 mt-1">Sign in to manage galleries & uploads</p>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">Email</label>
+          <input id="login-email" type="email" required autocomplete="email" class="luxury-input w-full rounded-xl px-4 py-3 text-sm" placeholder="admin@studio.com" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" class="luxury-input w-full rounded-xl px-4 py-3 text-sm" placeholder="••••••••" />
+        </div>
+        <p id="login-error" class="hidden text-xs text-red-400"></p>
+        <button id="login-btn" type="submit" class="btn-gold w-full rounded-xl py-3 text-sm">
+          Sign In
+        </button>
+      </form>
+      <div class="mt-6 text-center">
+        <a href="/" class="text-xs text-zinc-500 hover:text-zinc-300">&larr; Back to Home</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN APP VIEW -->
+  <div id="admin-view" class="hidden min-h-dvh flex flex-col">
+    <!-- Top bar -->
+    <header class="sticky top-0 z-40 glass-card border-x-0 border-t-0">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <a href="/admin" class="flex items-center gap-2.5 min-w-0">
+          <img src="/icon.svg" alt="Logo" class="w-8 h-8 rounded-lg border border-[#d4af6a]/30 shrink-0" />
+          <div class="truncate">
+            <div class="font-serif-luxury text-base text-gold-gradient leading-tight">Admin Studio</div>
+            <div id="admin-email-label" class="text-[11px] text-zinc-400 truncate"></div>
+          </div>
+        </a>
+        <button id="logout-btn" class="btn-ghost text-xs px-3.5 py-2 rounded-full shrink-0">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- FOLDERS LIST VIEW -->
+      <section id="folders-view" class="space-y-6 fade-in">
+        <!-- Stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Folders</div>
+            <div id="stat-folders" class="font-serif-luxury text-2xl sm:text-3xl text-[#f3deb3] mt-1">—</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Photos</div>
+            <div id="stat-photos" class="font-serif-luxury text-2xl sm:text-3xl text-[#f3deb3] mt-1">—</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Storage Used</div>
+            <div id="stat-storage" class="font-serif-luxury text-2xl sm:text-3xl text-[#f3deb3] mt-1">—</div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-zinc-400">Link Views</div>
+            <div id="stat-views" class="font-serif-luxury text-2xl sm:text-3xl text-[#f3deb3] mt-1">—</div>
+          </div>
+        </div>
+
+        <!-- Folders Header -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif-luxury text-xl sm:text-2xl">Event Folders</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Each folder gets an isolated private guest link</p>
+          </div>
+          <button id="new-folder-btn" class="btn-gold px-4 py-2.5 rounded-xl text-xs sm:text-sm shrink-0">
+            + New Folder
+          </button>
+        </div>
+
+        <!-- Folders Grid -->
+        <div id="folders-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Empty State -->
+        <div id="folders-empty" class="hidden glass-card rounded-3xl p-10 text-center">
+          <div class="text-3xl mb-3">&#10024;</div>
+          <h3 class="font-serif-luxury text-lg text-[#f3deb3]">No folders yet</h3>
+          <p class="text-xs text-zinc-400 mt-1 max-w-xs mx-auto">
+            Create your first batch (e.g. Haldi, Sangeet, Wedding, Reception) to upload photos and share a private link.
+          </p>
+        </div>
+      </section>
+
+      <!-- FOLDER DETAIL VIEW -->
+      <section id="folder-detail-view" class="hidden space-y-6 fade-in">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="back-to-folders-btn" class="btn-ghost w-10 h-10 rounded-xl flex items-center justify-center shrink-0" aria-label="Back">
+              &larr;
+            </button>
+            <div class="min-w-0">
+              <h2 id="detail-folder-name" class="font-serif-luxury text-xl sm:text-2xl truncate"></h2>
+              <p id="detail-folder-meta" class="text-xs text-zinc-400"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="detail-share-btn" class="btn-gold px-4 py-2 rounded-xl text-xs sm:text-sm">Share &amp; Link</button>
+            <button id="detail-rename-btn" class="btn-ghost px-3.5 py-2 rounded-xl text-xs sm:text-sm">Rename</button>
+            <button id="detail-delete-folder-btn" class="btn-ghost px-3.5 py-2 rounded-xl text-xs sm:text-sm text-red-300 border-red-500/30 hover:border-red-400">Delete</button>
+          </div>
+        </div>
+
+        <!-- Upload Dropzone -->
+        <div id="drop-zone" class="glass-card rounded-3xl p-6 sm:p-8 text-center border-dashed border-2 border-[#d4af6a]/35 transition-colors">
+          <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+          <div class="text-2xl mb-2 text-[#d4af6a]">&#8679;</div>
+          <h3 class="font-serif-luxury text-lg">Upload Original Photos</h3>
+          <p class="text-xs text-zinc-400 mt-1 max-w-md mx-auto">
+            Originals are uploaded untouched (full quality + EXIF). 600px WebP thumbnails &amp; face descriptors are generated right on your device.
+          </p>
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <label for="file-input" class="btn-gold px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer">
+              Select Photos (200+ supported)
+            </label>
+            <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+              <input id="face-index-toggle" type="checkbox" checked class="accent-[#d4af6a] w-4 h-4 rounded" />
+              Index faces during upload
+            </label>
+          </div>
+        </div>
+
+        <!-- Upload Queue Panel -->
+        <div id="queue-panel" class="hidden glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="queue-summary" class="text-xs sm:text-sm font-medium text-[#f3deb3]"></div>
+            <div class="flex items-center gap-2">
+              <button id="queue-resume-btn" class="hidden btn-gold px-3 py-1.5 rounded-lg text-xs">Resume Failed</button>
+              <button id="queue-clear-btn" class="btn-ghost px-3 py-1.5 rounded-lg text-xs">Clear Done</button>
+            </div>
+          </div>
+          <div id="queue-list" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <!-- Photos Grid -->
+        <div id="admin-photos-loading" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div class="skeleton aspect-[4/5] rounded-2xl"></div>
+          <div class="skeleton aspect-[4/5] rounded-2xl"></div>
+          <div class="skeleton aspect-[4/5] rounded-2xl"></div>
+          <div class="skeleton aspect-[4/5] rounded-2xl"></div>
+        </div>
+
+        <div id="admin-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <div id="admin-photos-empty" class="hidden glass-card rounded-3xl p-10 text-center">
+          <p class="font-serif-luxury text-lg text-[#f3deb3]">This folder is empty</p>
+          <p class="text-xs text-zinc-400 mt-1">Tap “Select Photos” above to start uploading in full original quality.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CREATE / RENAME FOLDER MODAL -->
+  <div id="folder-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="folder-modal-title" class="font-serif-luxury text-xl text-[#f3deb3]">New Folder</h3>
+        <button id="folder-modal-close" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="folder-modal-form" class="space-y-4">
+        <input id="folder-name-input" type="text" required maxlength="120" placeholder="e.g. Haldi Ceremony" class="luxury-input w-full rounded-xl px-4 py-3 text-sm" />
+        <button id="folder-modal-save" type="submit" class="btn-gold w-full rounded-xl py-3 text-sm">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SHARE SETTINGS MODAL -->
+  <div id="share-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card w-full max-w-md rounded-3xl p-6 my-auto fade-in space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-luxury text-xl text-[#f3deb3]">Share &amp; Privacy</h3>
+        <button id="share-modal-close" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <!-- Link box -->
+      <div class="space-y-2">
+        <label class="text-xs text-zinc-400">Private Guest Link</label>
+        <div class="flex gap-2">
+          <input id="share-link-input" type="text" readonly class="luxury-input flex-1 rounded-xl px-3 py-2.5 text-xs font-mono" />
+          <button id="copy-share-link-btn" class="btn-gold px-3.5 py-2 rounded-xl text-xs shrink-0">Copy</button>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <a id="open-share-link-btn" href="#" target="_blank" class="text-xs text-[#d4af6a] hover:underline">Preview guest gallery &rarr;</a>
+          <button id="regen-token-btn" class="text-xs text-red-300 hover:underline">Regenerate link (revoke old)</button>
+        </div>
+      </div>
+
+      <!-- Toggles -->
+      <div class="space-y-3 border-t border-white/10 pt-4 text-sm">
+        <label class="flex items-center justify-between cursor-pointer">
+          <span>Link Active (guests can open)</span>
+          <input id="share-active-toggle" type="checkbox" class="accent-[#d4af6a] w-4 h-4" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span>Allow Original Downloads</span>
+          <input id="share-downloads-toggle" type="checkbox" class="accent-[#d4af6a] w-4 h-4" />
+        </label>
+        <label class="flex items-center justify-between cursor-pointer">
+          <span>Allow Selfie Face Search</span>
+          <input id="share-face-toggle" type="checkbox" class="accent-[#d4af6a] w-4 h-4" />
+        </label>
+      </div>
+
+      <!-- Optional Expiry -->
+      <div class="space-y-1.5 border-t border-white/10 pt-4">
+        <label class="text-xs text-zinc-400">Optional Expiry Date &amp; Time (leave blank for permanent)</label>
+        <input id="share-expiry-input" type="datetime-local" class="luxury-input w-full rounded-xl px-3 py-2.5 text-xs" />
+      </div>
+
+      <!-- Optional Password -->
+      <div class="space-y-1.5 border-t border-white/10 pt-4">
+        <div class="flex items-center justify-between">
+          <label class="text-xs text-zinc-400">Optional Gallery Password</label>
+          <span id="share-password-status" class="text-[11px] text-[#d4af6a]"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="share-password-input" type="password" placeholder="Enter new password…" class="luxury-input flex-1 rounded-xl px-3 py-2.5 text-xs" />
+          <button id="clear-password-btn" type="button" class="btn-ghost px-3 py-2 rounded-xl text-xs text-red-300">Remove</button>
+        </div>
+      </div>
+
+      <button id="share-save-btn" class="btn-gold w-full rounded-xl py-3 text-sm">Save Settings</button>
+    </div>
+  </div>
+
+  <!-- MOVE PHOTO MODAL -->
+  <div id="move-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 fade-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif-luxury text-xl text-[#f3deb3]">Move Photo</h3>
+        <button id="move-modal-close" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <select id="move-target-select" class="luxury-input w-full rounded-xl px-3 py-3 text-sm"></select>
+      <button id="move-confirm-btn" class="btn-gold w-full rounded-xl py-3 text-sm">Move Photo</button>
+    </div>
+  </div>
+
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>
